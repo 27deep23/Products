@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Products</title>
+    <style>
+        body{
+            background-color:aqua;
+            display:flex;
+            align-items:center;
+            flex-direction:column;
+            font-family: Arial, sans-serif;
+        }
+        #products{
+            display:flex;
+            flex-wrap:wrap;
+            gap:20px;
+            justify-content:center;
+            margin-top:20px;
+        }
+        .product-card{
+            width:250px;
+            border:2px solid black;
+            padding:10px;
+            border-radius:8px;
+            background-color:cornflowerblue;
+        }
+        .product-card img{
+            width:100%;
+            height:200px;
+            object-fit:cover;
+        }
+        input{
+            width:40%;
+            padding:10px;
+            border-radius:8px;
+        }
+        #category{
+            width:40%;
+            padding:10px;
+            border-radius:8px;
+            margin-bottom:10px;
+        }
+        #popup{
+            display:none;
+            position:fixed;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background:rgba(0,0,0,0.5);
+            justify-content:center;
+            align-items:center;
+        }
+        #popup-content{
+            background:white;
+            padding:20px;
+            border-radius:10px;
+            width:350px;
+            text-align:center;
+            position:relative;
+        }
+        #popup-content img{
+            width:200px;
+            height:200px;
+            object-fit:cover;
+            border-radius:10px;
+        }
+        #close{
+            position:absolute;
+            right:15px;
+            top:10px;
+            cursor:pointer;
+            font-size:25px;
+            font-weight:bold;
+        }
+        button{
+            padding:10px;
+            border:none;
+            border-radius:5px;
+            background-color:darkblue;
+            color:white;
+            cursor:pointer;
+        }
+    </style>
+</head>
+<body>
+<h1>Products From Dummy API</h1>
+<select id="category">
+    <option value="all">All Categories</option>
+</select>
+<input type="text" placeholder="🔍Search Products" oninput="fil(this.value)"/>
+<div id="products"></div>
+<div id="popup">
+    <div id="popup-content">
+        <span id="close">&times;</span>
+        <img id="popup-img">
+        <h2 id="popup-title"></h2>
+        <p id="popup-desc"></p>
+        <p id="popup-price"></p>
+    </div>
+</div>
+<script>
+    const container = document.getElementById("products");
+    const category = document.getElementById("category");
+    let allProducts = [];
+    fetch("https://dummyjson.com/products/categories?limit=0")
+        .then(response => response.json())
+        .then(categories => {
+            categories.forEach(cat => {
+                const option = document.createElement("option");
+                const categoryName =
+                    typeof cat === "string" ? cat : cat.slug;
+                option.value = categoryName;
+                option.textContent = categoryName;
+                category.appendChild(option);
+            });
+        });
+    fetch("https://dummyjson.com/products?limit=0")
+        .then(response => response.json())
+        .then(data => {
+            allProducts = data.products;
+            disp(allProducts);
+        });
+    category.addEventListener("change", () => {
+        if(category.value === "all"){
+            disp(allProducts);
+            return;
+        }
+        fetch(`https://dummyjson.com/products/category/${category.value}?limit=0`)
+            .then(response => response.json())
+            .then(data => {
+                disp(data.products);
+            });
+    });
+    function disp(products) {
+        container.innerHTML = "";
+        products.forEach(product => {
+            const card = document.createElement("div");
+            card.classList.add("product-card");
+            card.innerHTML = `
+                <img src="${product.thumbnail}" alt="${product.title}">
+                <h3>${product.title}</h3>
+                <p><strong>Price:</strong> $${product.price}</p>
+                <button onclick="showDetails(
+                    '${product.title.replace(/'/g, "\\'")}',
+                    '${product.description.replace(/'/g, "\\'")}',
+                    '${product.thumbnail}',
+                    '${product.price}'
+                )">
+                    View Details
+                </button>
+            `;
+            container.appendChild(card);
+        });
+    }
+    function fil(value) {
+        const search = value.toLowerCase();
+
+        const filteredProducts = allProducts.filter(product =>
+            product.title.toLowerCase().includes(search)
+        );
+
+        disp(filteredProducts);
+    }
+    function showDetails(title, description, image, price){
+        document.getElementById("popup").style.display = "flex";
+        document.getElementById("popup-title").innerText = title;
+        document.getElementById("popup-desc").innerText = description;
+        document.getElementById("popup-img").src = image;
+        document.getElementById("popup-price").innerText = "Price: $" + price;
+    }
+    document.getElementById("close").onclick = function(){
+        document.getElementById("popup").style.display = "none";
+    }
+    window.onclick = function(event){
+        const popup = document.getElementById("popup");
+        if(event.target === popup){
+            popup.style.display = "none";
+        }
+    }
+</script>
+</body>
+</html>
